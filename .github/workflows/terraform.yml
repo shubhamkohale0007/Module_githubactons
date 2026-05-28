@@ -4,8 +4,7 @@ on:
       - main
 
 jobs:
-
-  plan:
+  terraform:
     runs-on: ubuntu-latest
 
   steps:
