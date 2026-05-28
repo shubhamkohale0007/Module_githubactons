@@ -1,8 +1,12 @@
-destroy:
-  runs-on: ubuntu-latest
+on:
+  push:
+    branches:
+      - main
 
-  environment:
-    name: production
+jobs:
+
+  plan:
+    runs-on: ubuntu-latest
 
   steps:
   - name: Checkout
