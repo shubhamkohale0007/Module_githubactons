@@ -1,48 +1,100 @@
-name: Terraform CI/CD Pipeline
+name: Terraform CI/CD
 
 on:
   push:
     branches:
       - main
 
+  workflow_dispatch:   # 🔥 manual trigger add ho gaya
+
 jobs:
-  terraform:
+  plan:
     runs-on: ubuntu-latest
 
     steps:
-    # 1. Checkout code
-    - name: Checkout Repository
-      uses: actions/checkout@v4
+    - uses: actions/checkout@v4
+    - uses: hashicorp/setup-terraform@v3
 
-    # 2. Setup Terraform
-    - name: Setup Terraform
-      uses: hashicorp/setup-terraform@v3
-
-    # 3. AWS Credentials
-    - name: Configure AWS Credentials
-      uses: aws-actions/configure-aws-credentials@v4
-      with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        aws-region: ap-south-1
-
-    # 4. Terraform Init
     - name: Terraform Init
       run: terraform init
 
-    # # 5. Terraform Format Check
-    # - name: Terraform Format Check
-    #   run: terraform fmt -check
-
-    # 6. Terraform Validate
-    - name: Terraform Validate
-      run: terraform validate
-
-    # 7. Terraform Plan
     - name: Terraform Plan
-      run: terraform plan
+      run: terraform plan -out=tfplan
 
-    # 8. Terraform Apply (ONLY main branch)
+    - name: Upload plan
+      uses: actions/upload-artifact@v4
+      with:
+        name: tfplan
+        path: tfplan
+
+
+  apply:
+    if: github.event_name == 'workflow_dispatch'   # 🔥 manual run only
+    runs-on: ubuntu-latest
+    needs: plan
+
+    steps:
+    - uses: actions/checkout@v4
+    - uses: hashicorp/setup-terraform@v3
+
+    - name: Download plan
+      uses: actions/download-artifact@v4
+      with:
+        name: tfplan
+
+    - name: Terraform Init
+      run: terraform init
+
     - name: Terraform Apply
-      if: github.ref == 'refs/heads/main'
-      run: terraform apply -auto-approve
+      run: terraform apply -auto-approve tfplan
+
+##################
+
+# name: Terraform CI/CD Pipeline
+
+# on:
+#   push:
+#     branches:
+#       - main
+
+# jobs:
+#   terraform:
+#     runs-on: ubuntu-latest
+
+#     steps:
+#     # 1. Checkout code
+#     - name: Checkout Repository
+#       uses: actions/checkout@v4
+
+#     # 2. Setup Terraform
+#     - name: Setup Terraform
+#       uses: hashicorp/setup-terraform@v3
+
+#     # 3. AWS Credentials
+#     - name: Configure AWS Credentials
+#       uses: aws-actions/configure-aws-credentials@v4
+#       with:
+#         aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+#         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+#         aws-region: ap-south-1
+
+#     # 4. Terraform Init
+#     - name: Terraform Init
+#       run: terraform init
+
+#     # # 5. Terraform Format Check
+#     # - name: Terraform Format Check
+#     #   run: terraform fmt -check
+
+#     # 6. Terraform Validate
+#     - name: Terraform Validate
+#       run: terraform validate
+
+#     # 7. Terraform Plan
+#     - name: Terraform Plan
+#       run: terraform plan
+
+#     # 8. Terraform Apply (ONLY main branch)
+#     - name: Terraform Apply
+#       if: github.ref == 'refs/heads/main'
+#       run: terraform apply -auto-approve
